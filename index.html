@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Регистрация - проверка местоположения</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .card-header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .card-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .geo-section {
+            background: #f0f4ff;
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .location-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+        }
+
+        .status-message {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .status-loading {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffecb3;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            margin-top: 15px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(243, 156, 18, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e9ecef;
+            color: #495057;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #dee2e6;
+        }
+
+        .coordinates-info {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        .success-icon {
+            text-align: center;
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .point-list {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 15px;
+            font-size: 12px;
+            text-align: left;
+        }
+
+        .point-list h4 {
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .point-list ul {
+            margin-left: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <h1>📍 Регистрация</h1>
+                <p>Требуется подтверждение местоположения</p>
+            </div>
+            <div class="card-body">
+                <!-- Блок проверки геолокации -->
+                <div id="geoBlock">
+                    <div class="geo-section">
+                        <div class="location-icon">📍</div>
+                        <div id="statusMessage" class="status-message status-warning">
+                            ⚠️ Для доступа к регистрации необходимо подтвердить ваше местоположение
+                        </div>
+                        <button id="checkLocationBtn" class="btn btn-primary">
+                            🎯 Подтвердить местоположение
+                        </button>
+                        <div class="point-list">
+                            <h4>📍 Разрешенные точки регистрации:</h4>
+                            <ul>
+                                <li>Точка 1: 57.006853, 40.979481</li>
+                                <li>Точка 2: 56.995882, 40.988743</li>
+                            </ul>
+                            <p style="margin-top: 8px; color: #888;">Радиус действия: 100 метров от любой точки</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Блок успеха (перенаправление) -->
+                <div id="successBlock" class="hidden">
+                    <div class="success-icon">✅</div>
+                    <h3 style="text-align: center; margin-bottom: 15px;">Доступ разрешен!</h3>
+                    <p style="text-align: center; margin-bottom: 20px; color: #28a745;">
+                        Ваше местоположение подтверждено.<br>
+                        Перенаправление на форму регистрации...
+                    </p>
+                    <div style="text-align: center;">
+                        <div class="loading-spinner"></div>
+                    </div>
+                    <p style="text-align: center; margin-top: 15px; font-size: 12px; color: #666;">
+                        Если перенаправление не происходит, <a href="#" id="manualRedirect">нажмите здесь</a>
+                    </p>
+                </div>
+            </div>
+            <div class="footer">
+                🔒 Доступ разрешен только в зоне проведения мероприятия
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ⚙️ НАСТРОЙКИ - ВАШИ ДАННЫЕ
+        // ===================================================
+        
+        // Ссылка на Яндекс Форму
+        const FORM_URL = 'https://forms.yandex.ru/u/69c38a1d95add56601467402/';
+        
+        // Разрешенные точки (массив координат)
+        const ALLOWED_POINTS = [
+            { lat: 57.006853, lng: 40.979481 },  // Точка 1
+            { lat: 56.995882, lng: 40.988743 }   // Точка 2
+        ];
+        
+        // Радиус допуска в метрах
+        const ALLOWED_RADIUS_METERS = 100;  // 100 метров от любой точки
+        
+        // ===================================================
+        
+        // DOM элементы
+        const geoBlock = document.getElementById('geoBlock');
+        const successBlock = document.getElementById('successBlock');
+        const checkBtn = document.getElementById('checkLocationBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        
+        // Функция для вычисления расстояния между двумя точками (формула Гаверсинуса)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // Радиус Земли в метрах
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+            
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                      Math.cos(φ1) * Math.cos(φ2) *
+                      Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            
+            return R * c; // расстояние в метрах
+        }
+        
+        // Проверка, находится ли пользователь в любой из разрешенных точек
+        function isLocationAllowed(userLat, userLng) {
+            let minDistance = Infinity;
+            let closestPoint = null;
+            
+            for (let i = 0; i < ALLOWED_POINTS.length; i++) {
+                const point = ALLOWED_POINTS[i];
+                const distance = calculateDistance(userLat, userLng, point.lat, point.lng);
+                
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestPoint = i + 1;
+                }
+                
+                if (distance <= ALLOWED_RADIUS_METERS) {
+                    return { allowed: true, distance: distance, point: i + 1 };
+                }
+            }
+            
+            return { allowed: false, distance: minDistance, point: closestPoint };
+        }
+        
+        // Функция обновления статуса
+        function updateStatus(type, message) {
+            statusMessage.innerHTML = message;
+            statusMessage.className = `status-message status-${type}`;
+        }
+        
+        // Перенаправление на форму
+        function redirectToForm() {
+            window.location.href = FORM_URL;
+        }
+        
+        // Основная функция проверки геолокации
+        function checkLocation() {
+            // Проверяем поддержку геолокации
+            if (!navigator.geolocation) {
+                updateStatus('error', '❌ Ваш браузер не поддерживает геолокацию. Пожалуйста, используйте современный браузер (Chrome, Safari, Firefox).');
+                checkBtn.disabled = false;
+                return;
+            }
+            
+            updateStatus('loading', '⏳ Определение местоположения... <br><small>Пожалуйста, разрешите доступ к геолокации, если браузер запросит разрешение.</small>');
+            checkBtn.disabled = true;
+            checkBtn.innerHTML = '<span class="loading-spinner"></span> Проверка...';
+            
+            // Опции геолокации
+            const options = {
+                enableHighAccuracy: true,  // Запрашиваем точный GPS
+                timeout: 15000,            // Таймаут 15 секунд
+                maximumAge: 0              // Не использовать кэшированные данные
+            };
+            
+            navigator.geolocation.getCurrentPosition(
+                // Успех
+                function(position) {
+                    const userLat = position.coords.latitude;
+                    const userLng = position.coords.longitude;
+                    const accuracy = position.coords.accuracy; // Точность в метрах
+                    
+                    // Проверяем попадание в разрешенные точки
+                    const result = isLocationAllowed(userLat, userLng);
+                    
+                    console.log('📍 Ваши координаты:', userLat, userLng);
+                    console.log('📏 Точность GPS: ±' + Math.round(accuracy) + ' м');
+                    console.log('📏 Расстояние до ближайшей точки:', Math.round(result.distance), 'м');
+                    console.log('🎯 Ближайшая точка:', result.point);
+                    console.log('✅ Доступ:', result.allowed ? 'РАЗРЕШЕН' : 'ЗАПРЕЩЕН');
+                    
+                    if (result.allowed) {
+                        // УСПЕХ - перенаправляем на форму
+                        updateStatus('success', `✅ Доступ разрешен! Расстояние до точки ${result.point}: ${Math.round(result.distance)} м. Перенаправление...`);
+                        
+                        // Показываем блок успеха и скрываем блок проверки
+                        setTimeout(() => {
+                            geoBlock.classList.add('hidden');
+                            successBlock.classList.remove('hidden');
+                            
+                            // Перенаправление через 2 секунды
+                            setTimeout(() => {
+                                redirectToForm();
+                            }, 2000);
+                        }, 500);
+                    } else {
+                        // ОТКАЗ - показываем сообщение об ошибке
+                        let errorMessage = `❌ Регистрация невозможна. Координаты не совпадают.<br><br>
+                        📏 Расстояние до ближайшей разрешенной точки (точка ${result.point}): ${Math.round(result.distance)} м.<br>
+                        📍 Разрешено: в радиусе ${ALLOWED_RADIUS_METERS} м от любой из указанных точек.<br><br>
+                        <small>Ваши координаты: ${userLat.toFixed(6)}, ${userLng.toFixed(6)}</small>`;
+                        
+                        updateStatus('error', errorMessage);
+                        checkBtn.disabled = false;
+                        checkBtn.innerHTML = '🎯 Попробовать снова';
+                        
+                        // Добавляем дополнительную информацию об ошибке в консоль
+                        console.log('❌ Доступ запрещен!');
+                        console.log('Разрешенные точки:', ALLOWED_POINTS);
+                    }
+                },
+                // Ошибка
+                function(error) {
+                    console.error('Ошибка геолокации:', error);
+                    
+                    let errorMessage = '';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage = '❌ Доступ к геолокации запрещен. Пожалуйста, разрешите доступ в настройках браузера и обновите страницу.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage = '❌ Не удалось определить местоположение. Проверьте GPS сигнал или Wi-Fi соединение.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage = '❌ Время ожидания истекло. Попробуйте еще раз или проверьте соединение с интернетом.';
+                            break;
+                        default:
+                            errorMessage = '❌ Произошла ошибка при определении местоположения. Попробуйте обновить страницу.';
+                    }
+                    
+                    updateStatus('error', errorMessage);
+                    checkBtn.disabled = false;
+                    checkBtn.innerHTML = '🎯 Попробовать снова';
+                },
+                options
+            );
+        }
+        
+        // Ручное перенаправление (если автоматическое не сработало)
+        document.getElementById('manualRedirect').addEventListener('click', function(e) {
+            e.preventDefault();
+            redirectToForm();
+        });
+        
+        // Вешаем обработчик на кнопку
+        checkBtn.addEventListener('click', checkLocation);
+        
+        // Автоматическая проверка при загрузке страницы (опционально - раскомментировать если нужно)
+        // setTimeout(() => checkLocation(), 500);
+        
+        // Выводим информацию в консоль для отладки
+        console.log('🔧 Страница загружена. Разрешенные точки:');
+        ALLOWED_POINTS.forEach((point, index) => {
+            console.log(`   Точка ${index + 1}: ${point.lat}, ${point.lng}`);
+        });
+        console.log(`📏 Радиус допуска: ${ALLOWED_RADIUS_METERS} м`);
+        console.log(`🔗 Ссылка на форму: ${FORM_URL}`);
+    </script>
+</body>
+</html>
